@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Expenses">
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ─── Header ──────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-content">
+      <h1 class="header-title">Expenses</h1>
+      <div class="header-subtitle" id="monthly-total">&nbsp;</div>
+    </div>
+    <button class="settings-btn" id="settings-btn" title="Settings">⚙️</button>
+  </header>
+
+  <!-- ─── Main content ────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- Expenses list view (default) -->
+    <div id="view-list" class="view">
+      <div id="expenses-list" class="expenses-list">
+        <div class="loading">Loading…</div>
+      </div>
+    </div>
+
+    <!-- Settings view -->
+    <div id="view-settings" class="view hidden">
+      <div class="settings-card">
+        <h2>Supabase Setup</h2>
+        <p class="settings-hint">
+          Get your credentials from
+          <strong>supabase.com</strong> → your project →
+          Settings → API
+        </p>
+        <div class="form-group">
+          <label>Project URL</label>
+          <input type="url" id="supabase-url" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="form-group">
+          <label>Anon / Public Key</label>
+          <input type="password" id="supabase-key" placeholder="eyJhbGci…" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn-primary" id="save-config-btn">Save &amp; Connect</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ─── FAB ─────────────────────────────────────────────── -->
+  <button class="fab" id="add-btn" title="Add expense">+</button>
+
+  <!-- ─── Add Expense Modal ───────────────────────────────── -->
+  <div class="modal-overlay hidden" id="add-modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <button class="modal-close" id="close-add-modal" aria-label="Close">✕</button>
+        <h2>Add Expense</h2>
+        <div style="width:32px"></div>
+      </div>
+
+      <!-- Method tabs -->
+      <div class="method-tabs">
+        <button class="method-tab active" data-tab="scan">📷 Scan Receipt</button>
+        <button class="method-tab"        data-tab="manual">✏️ Manual Entry</button>
+      </div>
+
+      <!-- ── Scan tab ── -->
+      <div class="tab-content" id="tab-scan">
+
+        <!-- Camera trigger area -->
+        <div class="scan-area" id="scan-area" role="button" aria-label="Take receipt photo">
+          <div class="scan-placeholder" id="scan-placeholder">
+            <div class="scan-icon">📷</div>
+            <p>Tap to photograph a receipt</p>
+            <p class="scan-hint">Point at the total area for best results</p>
+          </div>
+          <img id="receipt-preview" class="receipt-preview hidden" alt="Receipt photo">
+        </div>
+        <input type="file" id="receipt-input" accept="image/*" capture="environment" class="hidden" aria-hidden="true">
+
+        <!-- OCR results (shown after image selected) -->
+        <div id="ocr-results" class="ocr-results hidden">
+          <div class="ocr-status" id="ocr-status">Processing…</div>
+
+          <div class="form-group">
+            <label>Amount</label>
+            <div class="amount-input-wrapper">
+              <span class="currency">$</span>
+              <input type="number" id="scan-amount" step="0.01" min="0.01"
+                     placeholder="0.00" inputmode="decimal">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Merchant</label>
+            <input type="text" id="scan-merchant" placeholder="e.g. Starbucks">
+          </div>
+
+          <div class="form-group">
+            <label>Category</label>
+            <select id="scan-category"></select>
+          </div>
+
+          <div class="form-group">
+            <label>Date &amp; Time</label>
+            <input type="datetime-local" id="scan-date">
+          </div>
+
+          <div class="form-group">
+            <label>Notes (optional)</label>
+            <input type="text" id="scan-notes" placeholder="Optional notes">
+          </div>
+
+          <button class="btn-primary" id="save-scan-btn">Save Expense</button>
+        </div>
+      </div><!-- /tab-scan -->
+
+      <!-- ── Manual tab ── -->
+      <div class="tab-content hidden" id="tab-manual">
+
+        <div class="form-group">
+          <label>Amount</label>
+          <div class="amount-input-wrapper">
+            <span class="currency">$</span>
+            <input type="number" id="manual-amount" step="0.01" min="0.01"
+                   placeholder="0.00" inputmode="decimal">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Merchant</label>
+          <input type="text" id="manual-merchant" placeholder="e.g. Whole Foods" autocomplete="off">
+          <div class="autocomplete-dropdown hidden" id="merchant-autocomplete"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Category</label>
+          <select id="manual-category"></select>
+        </div>
+
+        <div class="form-group">
+          <label>Date &amp; Time</label>
+          <input type="datetime-local" id="manual-date">
+        </div>
+
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <input type="text" id="manual-notes" placeholder="Optional notes">
+        </div>
+
+        <button class="btn-primary" id="save-manual-btn">Save Expense</button>
+      </div><!-- /tab-manual -->
+
+    </div><!-- /modal-sheet -->
+  </div><!-- /add-modal -->
+
+  <!-- ─── Expense Detail Modal ─────────────────────────────── -->
+  <div class="modal-overlay hidden" id="detail-modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <button class="modal-close" id="close-detail-modal" aria-label="Close">✕</button>
+        <h2>Expense Details</h2>
+        <button class="delete-btn" id="delete-expense-btn" title="Delete expense">🗑️</button>
+      </div>
+      <!-- Populated by app.js -->
+      <div id="detail-content" class="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- ─── Toast ────────────────────────────────────────────── -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- ─── Dependencies ─────────────────────────────────────── -->
+  <!-- Supabase JS (UMD) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <!-- Tesseract.js OCR engine -->
+  <script src="https://unpkg.com/tesseract.js@v5/dist/tesseract.min.js"></script>
+
+  <!-- App modules (order matters) -->
+  <script src="js/categories.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
